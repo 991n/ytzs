@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<base href="https://omaoxxifnufg4.ok.kimi.link">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云梯智水 - 智能监控仪表板</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            min-height: 100vh;
+        }
+        
+        .hero-title {
+            font-family: 'Noto Serif SC', serif;
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .data-card {
+            backdrop-filter: blur(10px);
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .data-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(59, 130, 246, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .terrace-level {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(16, 185, 129, 0.1));
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            transition: all 0.5s ease;
+        }
+        
+        .terrace-level.status-normal {
+            border-color: rgba(16, 185, 129, 0.5);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));
+        }
+        
+        .terrace-level.status-warning {
+            border-color: rgba(245, 158, 11, 0.5);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(245, 158, 11, 0.05));
+        }
+        
+        .terrace-level.status-danger {
+            border-color: rgba(239, 68, 68, 0.5);
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(239, 68, 68, 0.05));
+        }
+        
+        .control-panel {
+            backdrop-filter: blur(15px);
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #1e40af);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #2563eb, #1e3a8a);
+            transform: translateY(-1px);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+        
+        .system-log {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .weather-forecast {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+        }
+        
+        .device-item {
+            transition: all 0.3s ease;
+        }
+        
+        .device-item:hover {
+            background: rgba(51, 65, 85, 0.8);
+        }
+        
+        .chart-container {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        
+        .navbar {
+            backdrop-filter: blur(20px);
+            background: rgba(15, 23, 42, 0.9);
+            border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        
+        .nav-link {
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: #3b82f6;
+            transform: translateY(-1px);
+        }
+        
+        .nav-link.active {
+            color: #3b82f6;
+            border-bottom: 2px solid #3b82f6;
+        }
+        
+        .fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        .status-indicator {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .glass-effect {
+            backdrop-filter: blur(15px);
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-input {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+    </style>
+</head>
+<body class="text-slate-200">
+    <!-- 导航栏 -->
+    <nav class="navbar fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <img src="resources/logo.png" alt="云梯智水" class="w-10 h-10">
+                <div>
+                    <h1 class="text-xl font-bold hero-title">云梯智水</h1>
+                    <p class="text-xs text-slate-400">智能灌溉调节系统</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-8">
+                <a href="index.html" class="nav-link active px-4 py-2 text-sm font-medium">监控仪表板</a>
+                <a href="analytics.html" class="nav-link px-4 py-2 text-sm font-medium">数据分析</a>
+                <a href="devices.html" class="nav-link px-4 py-2 text-sm font-medium">设备管理</a>
+                <a href="settings.html" class="nav-link px-4 py-2 text-sm font-medium">系统设置</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="pt-20 px-6 pb-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- 页面标题 -->
+            <div class="mb-8 fade-in">
+                <h2 class="text-3xl font-bold hero-title mb-2">智能监控仪表板</h2>
+                <p class="text-slate-400">实时监测 · 智能调控 · 数据驱动决策</p>
+            </div>
+
+            <!-- 作物选择和定位 -->
+            <div class="glass-effect rounded-xl p-6 mb-8 fade-in">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">作物类型</label>
+                        <select id="crop-selector" class="form-input w-full rounded-lg px-3 py-2 text-slate-200 focus:outline-none">
+                            <option value="rice">🌾 水稻</option>
+                            <option value="wheat">🌾 小麦</option>
+                            <option value="corn">🌽 玉米</option>
+                            <option value="soybean">🫘 大豆</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">当前位置</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="current-location" value="贵州省黔东南州从江县" readonly 
+                                   class="form-input flex-1 rounded-lg px-3 py-2 text-slate-200 text-sm">
+                            <button id="get-location" class="btn-primary px-3 py-2 rounded-lg text-sm">
+                                📍
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="crop-info" class="flex items-center justify-center">
+                        <!-- 作物信息将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统状态概览 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 fade-in">
+                <div class="data-card rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-medium text-slate-400">系统状态</h3>
+                        <div class="status-indicator w-3 h-3 bg-green-500 rounded-full"></div>
+                    </div>
+                    <div class="text-2xl font-bold gradient-text" id="system-status">正常运行</div>
+                    <div class="text-xs text-slate-500 mt-1">智能自动模式</div>
+                </div>
+                
+                <div class="data-card rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-medium text-slate-400">蓄水池水位</h3>
+                        <div class="text-blue-400">💧</div>
+                    </div>
+                    <div class="text-2xl font-bold gradient-text" id="pond-level">3.20m</div>
+                    <div class="text-xs text-slate-500 mt-1">容量: <span id="pond-capacity">85.0%</span></div>
+                </div>
+                
+                <div class="data-card rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-medium text-slate-400">平均土壤湿度</h3>
+                        <div class="text-green-400">🌱</div>
+                    </div>
+                    <div class="text-2xl font-bold gradient-text" id="soil-moisture">68.00%</div>
+                    <div class="text-xs text-slate-500 mt-1">状态: 适宜</div>
+                </div>
+                
+                <div class="data-card rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-medium text-slate-400">今日降雨量</h3>
+                        <div class="text-blue-300">🌧️</div>
+                    </div>
+                    <div class="text-2xl font-bold gradient-text" id="rainfall">12.00mm</div>
+                    <div class="text-xs text-slate-500 mt-1">预测: 15.00mm</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- 左侧：梯田监控 -->
+                <div class="lg:col-span-2 space-y-8">
+                    <!-- 梯田可视化 -->
+                    <div class="glass-effect rounded-xl p-6 fade-in">
+                        <h3 class="text-lg font-semibold mb-6 flex items-center">
+                            <span class="mr-2">🏞️</span>
+                            梯田层级监控
+                        </h3>
+                        
+                        <!-- 3D可视化容器 -->
+                        <div id="terrace-3d" class="mb-6 rounded-lg overflow-hidden" style="height: 400px;"></div>
+                        
+                        <!-- 梯田状态 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="terrace-level terrace-1 status-normal rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-medium">第1层梯田</h4>
+                                        <p class="text-sm text-slate-400">适宜生长</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-lg font-bold" id="level-1">12.50cm</div>
+                                        <div class="text-xs text-slate-400 terrace-label">水位高度</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="terrace-level terrace-2 status-normal rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-medium">第2层梯田</h4>
+                                        <p class="text-sm text-slate-400">适宜生长</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-lg font-bold" id="level-2">15.20cm</div>
+                                        <div class="text-xs text-slate-400 terrace-label">水位高度</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="terrace-level terrace-3 status-warning rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-medium">第3层梯田</h4>
+                                        <p class="text-sm text-amber-400">需要关注</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-lg font-bold" id="level-3">8.70cm</div>
+                                        <div class="text-xs text-slate-400 terrace-label">水位高度</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="terrace-level terrace-4 status-danger rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-medium">第4层梯田</h4>
+                                        <p class="text-sm text-red-400">需要灌溉</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-lg font-bold" id="level-4">5.30cm</div>
+                                        <div class="text-xs text-slate-400 terrace-label">水位高度</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 蓄水池监控 -->
+                        <div class="mt-6 glass-effect rounded-lg p-4">
+                            <h4 class="font-medium mb-4 flex items-center">
+                                <span class="mr-2">🏞️</span>
+                                蓄水池监控
+                            </h4>
+                            
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                                <div class="text-center">
+                                    <div class="text-lg font-bold text-blue-400" id="pond-level">3.20m</div>
+                                    <div class="text-xs text-slate-400">水位</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-lg font-bold text-green-400" id="pond-capacity">85.0%</div>
+                                    <div class="text-xs text-slate-400">容量</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-lg font-bold text-cyan-400" id="pond-inflow">1.20L/min</div>
+                                    <div class="text-xs text-slate-400">流入</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-lg font-bold text-orange-400" id="pond-outflow">0.80L/min</div>
+                                    <div class="text-xs text-slate-400">流出</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3">
+                                <button id="start-irrigation" class="btn-success px-4 py-2 rounded-lg text-sm font-medium text-white flex-1">
+                                    开始灌溉
+                                </button>
+                                <button id="pond-drain" class="btn-warning px-4 py-2 rounded-lg text-sm font-medium text-white">
+                                    排水
+                                </button>
+                                <button id="emergency-drain" class="btn-danger px-4 py-2 rounded-lg text-sm font-medium text-white">
+                                    紧急排水
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 数据图表 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 fade-in">
+                        <div class="chart-container rounded-xl p-6">
+                            <h4 class="text-lg font-semibold mb-4">水位监测</h4>
+                            <div id="water-level-chart" style="height: 250px;"></div>
+                        </div>
+                        
+                        <div class="chart-container rounded-xl p-6">
+                            <h4 class="text-lg font-semibold mb-4">土壤湿度</h4>
+                            <div id="soil-moisture-chart" style="height: 250px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：控制面板 -->
+                <div class="space-y-6">
+                    <!-- 系统控制 -->
+                    <div class="control-panel rounded-xl p-6 fade-in">
+                        <h3 class="text-lg font-semibold mb-6 flex items-center">
+                            <span class="mr-2">⚙️</span>
+                            系统控制
+                        </h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">控制模式</label>
+                                <select id="control-mode" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="auto">智能自动模式</option>
+                                    <option value="semi-auto">半自动模式</option>
+                                    <option value="manual">手动模式</option>
+                                </select>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <button id="run-simulation" class="btn-primary px-4 py-2 rounded-lg font-medium text-white">
+                                    运行模拟
+                                </button>
+                                <button id="reset-system" class="btn-warning px-4 py-2 rounded-lg font-medium text-white">
+                                    重置系统
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 手动控制 -->
+                    <div class="control-panel rounded-xl p-6 fade-in">
+                        <h3 class="text-lg font-semibold mb-6 flex items-center">
+                            <span class="mr-2">🎛️</span>
+                            手动控制
+                        </h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">灌溉层级</label>
+                                <select id="irrigation-level" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="all">全部层级</option>
+                                    <option value="1">第1层梯田</option>
+                                    <option value="2">第2层梯田</option>
+                                    <option value="3">第3层梯田</option>
+                                    <option value="4">第4层梯田</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">灌溉时长 (分钟)</label>
+                                <input type="number" id="irrigation-duration" value="30" min="5" max="120" 
+                                       class="w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <button id="start-irrigation" class="btn-success px-4 py-2 rounded-lg font-medium text-white">
+                                    开始灌溉
+                                </button>
+                                <button id="emergency-drain" class="btn-danger px-4 py-2 rounded-lg font-medium text-white">
+                                    紧急排水
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 参数设置 -->
+                    <div class="control-panel rounded-xl p-6 fade-in">
+                        <h3 class="text-lg font-semibold mb-6 flex items-center">
+                            <span class="mr-2">📊</span>
+                            参数设置
+                        </h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">目标土壤湿度</label>
+                                <div class="flex items-center space-x-3">
+                                    <input type="range" id="target-moisture" min="40" max="90" value="70" 
+                                           class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                                    <span id="target-moisture-value" class="text-sm font-medium w-12">70%</span>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">水位警戒阈值</label>
+                                <div class="flex items-center space-x-3">
+                                    <input type="range" id="water-threshold" min="20" max="90" value="80" 
+                                           class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                                    <span id="water-threshold-value" class="text-sm font-medium w-12">80%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 设备状态 -->
+                    <div class="control-panel rounded-xl p-6 fade-in">
+                        <h3 class="text-lg font-semibold mb-6 flex items-center">
+                            <span class="mr-2">📡</span>
+                            设备状态
+                        </h3>
+                        <div id="device-status" class="space-y-3">
+                            <!-- 设备状态将通过JavaScript动态加载 -->
+                        </div>
+                    </div>
+
+                    <!-- 天气预报 -->
+                    <div class="weather-forecast rounded-xl p-6 fade-in">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                            <span class="mr-2">🌤️</span>
+                            天气预报
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="text-center">
+                                <div class="text-2xl mb-1">☀️</div>
+                                <div class="text-xs text-slate-400">今天</div>
+                                <div class="text-sm font-medium">28°C</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl mb-1">⛅</div>
+                                <div class="text-xs text-slate-400">明天</div>
+                                <div class="text-sm font-medium">26°C</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl mb-1">🌧️</div>
+                                <div class="text-xs text-slate-400">后天</div>
+                                <div class="text-sm font-medium">24°C</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl mb-1">🌧️</div>
+                                <div class="text-xs text-slate-400">大后天</div>
+                                <div class="text-sm font-medium">23°C</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 系统日志 -->
+                    <div class="system-log rounded-xl p-6 fade-in">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                            <span class="mr-2">📝</span>
+                            系统日志
+                        </h3>
+                        <div id="system-log" class="text-xs space-y-1 max-h-40 overflow-y-auto">
+                            <div class="text-slate-400">> 系统初始化完成</div>
+                            <div class="text-slate-400">> 智能调控算法已启动</div>
+                            <div class="text-slate-400">> 传感器数据采集正常</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="mt-16 py-8 border-t border-slate-700">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <p class="text-slate-400 text-sm">
+                © 2025 云梯智水 - 梯田智能蓄水灌溉调节系统 | 基于物联网技术与农业水利工程
+            </p>
+        </div>
+    </footer>
+
+    <!-- 设备列表模态框 -->
+    <div id="device-modal" class="modal fixed inset-0 z-50 flex items-center justify-center" style="display: none;">
+        <div class="modal-content rounded-xl p-6 max-w-md w-full mx-4">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-semibold">设备列表</h3>
+                <button onclick="closeDeviceModal()" class="text-slate-400 hover:text-slate-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="device-list-modal">
+                <!-- 设备列表将通过JavaScript动态加载 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 设备模态框控制
+        function closeDeviceModal() {
+            const modal = document.getElementById('device-modal');
+            modal.style.display = 'none';
+        }
+
+        // 点击模态框外部关闭
+        document.getElementById('device-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeDeviceModal();
+            }
+        });
+    </script>
+    
+    <script src="main.js"></script>
+</body>
+</html>
